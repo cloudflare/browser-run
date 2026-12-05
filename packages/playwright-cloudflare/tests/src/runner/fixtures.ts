@@ -21,7 +21,12 @@ let testFailed = false;
 export const test = base.extend<{ _skipLists: void }, { _lentSessionId: string }>({
   // The client's Playwright, as upstream's own fixture gives, rather than the
   // package's default export: upstream's _setupArtifacts lists its contexts.
+  //
+  // Specs that launch a browser of their own (browserType.launch()) load the
+  // test pages too, so it gets the test server routes the lent sessions have.
   playwright: [async ({}, run) => {
+    const launchBrowser = chromium.launch.bind(chromium);
+    chromium.launch = options => launchBrowser({ outboundByHost: testServerOutboundByHost(env.TEST_ASSETS), ...options } as typeof options);
     await run((chromium as any)._playwright);
   }, { scope: 'worker' }],
 
