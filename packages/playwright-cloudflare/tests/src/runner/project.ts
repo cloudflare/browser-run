@@ -16,7 +16,9 @@ const tree = TREE as ProjectTree;
 const files = Object.fromEntries(Object.entries((PROJECT as { files: Record<string, string> }).files).map(([key, base64]) =>
   [key, Uint8Array.from(atob(base64), char => char.charCodeAt(0)).buffer]));
 
-export function project(origin: string) {
+// `assetsUrl` is `server.PREFIX`: the test server hostname, or under local
+// wrangler dev the Worker's own origin.
+export function project(assetsUrl: string) {
   return {
     compatibilityDate: LOADED_COMPATIBILITY_DATE,
     tree,
@@ -34,9 +36,9 @@ export function project(origin: string) {
       mkdir() {},
       remove() {},
     },
-    // The test server is this Worker's own assets. PWTEST_UNDER_TEST, which
-    // gives pages upstream's test globals (window.builtins), is read once when
-    // @cloudflare/playwright evaluates, so it must be set from the start.
-    env: { CI: '1', ASSETS_URL: origin, PWTEST_UNDER_TEST: 'true' },
+    // PWTEST_UNDER_TEST, which gives pages upstream's test globals
+    // (window.builtins), is read once when @cloudflare/playwright evaluates, so
+    // it must be set from the start.
+    env: { CI: '1', ASSETS_URL: assetsUrl, PWTEST_UNDER_TEST: 'true' },
   };
 }

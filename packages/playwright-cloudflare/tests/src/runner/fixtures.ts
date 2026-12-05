@@ -2,13 +2,13 @@
 // `workerFixtures` under upstream Playwright Test (runner/build.mjs redirects
 // those imports here): workerFixtures.ts, with the browser session runner/run.mjs
 // lends each worker process and the skip lists applied.
-import path from 'path';
-
-import { isSessionGoneError } from '@cloudflare/browser-test-runtime/worker-routes';
+import { isSessionGoneError, testServerOutboundByHost } from '@cloudflare/browser-test-runtime/worker-routes';
 import { chromium, connect, launch } from '@cloudflare/playwright';
+import { env } from 'cloudflare:workers';
 
 import { test as base } from '../server/workerFixtures';
 import { skipErrorMessages, skipTests } from '../skipTests';
+import { fullTitle } from './runtime';
 
 export * from '../server/workerFixtures';
 
@@ -50,7 +50,8 @@ export const test = base.extend<{ _skipLists: void }, { _lentSessionId: string }
         throw error;
       console.warn(`browser session ${sessionId} is gone; launching a browser for this worker process`);
       lent = false;
-      return await launch(binding);
+      // With the test server routes the lent sessions have (src/runner/index.ts).
+      return await launch(binding, { outboundByHost: testServerOutboundByHost(env.TEST_ASSETS) });
     });
     await run(browser);
     if (lent && testFailed) {
@@ -69,8 +70,7 @@ export const test = base.extend<{ _skipLists: void }, { _lentSessionId: string }
   // Skips by full title, and turns a failure with a known error message into a
   // skip, as TestsServer does for the old Worker.
   _skipLists: [async ({}, use, testInfo) => {
-    const file = path.relative(testInfo.project.testDir, testInfo.file);
-    testInfo.skip(skippedTitles.has([file, ...testInfo.titlePath.slice(1)].join(' > ')), 'Test skipped because it is in the skipTests list');
+    testInfo.skip(skippedTitles.has(fullTitle(testInfo)), 'Test skipped because it is in the skipTests list');
     await use();
     if (testInfo.status === testInfo.expectedStatus)
       return;

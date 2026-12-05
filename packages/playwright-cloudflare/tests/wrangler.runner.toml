@@ -7,15 +7,19 @@ compatibility_flags = ["nodejs_compat"]
 compatibility_date = "2026-04-04"
 workers_dev = false
 
-# Specs reach a second origin at the first label plus -cross-origin
-# (CROSS_PROCESS_PREFIX in src/server/workerFixtures.ts).
 routes = [
   { pattern = "playwright-test-runner.rendering.cfdata.org", custom_domain = true },
-  { pattern = "playwright-test-runner-cross-origin.rendering.cfdata.org", custom_domain = true },
 ]
 
 [browser]
 binding = "BROWSER"
+
+# The sessions the runner lends route the test server hostnames to the test
+# assets Worker (`packages/browser-test-runtime/assets-worker`), as the test
+# Worker's do. Deploy the test assets Worker first.
+[[services]]
+binding = "TEST_ASSETS"
+service = "browser-run-test-assets"
 
 [[worker_loaders]]
 binding = "LOADER"

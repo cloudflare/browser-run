@@ -20,20 +20,25 @@ These files are used to call the `testsServer` worker and execute the correspond
 
 ## Upstream Playwright Test runner (pilot)
 
-`wrangler.runner.toml` deploys a Worker that runs upstream Playwright Test
-itself, through `@cloudflare/kitebuild-playwright-spec-runner`: the runner in a
-Worker Loader isolate and each worker process in its own, with the browser from
-Browser Run. It uses the same specs, fixtures (`src/server/workerFixtures.ts`)
-and skip lists; `src/runner/` adapts them, and `runner/build.mjs` bundles them
-with `vite.config.ts`'s aliases. The spec runner is vendored as a tarball in
+`wrangler.runner.toml` deploys a Worker that runs upstream Playwright Test's
+worker processes through `@cloudflare/kitebuild-playwright-spec-runner`, each
+in its own Worker Loader isolate, with the browser from Browser Run. Upstream's
+runner itself runs in Node (`runner/run.mjs`). It uses the same specs, fixtures
+(`src/server/workerFixtures.ts`), skip lists and HTTPS test list as the test
+Worker; `src/runner/` adapts them, and `runner/build.mjs` bundles them with
+`vite.config.ts`'s aliases. The spec runner is vendored as a tarball in
 `vendor/` until it is published.
+
+Test pages come from the test server hostnames, as for the test Worker: the
+sessions the runner Worker acquires route them to the test assets Worker, so
+deploy that first.
 
 ```sh
 npm run test:runner:build -- page/page-basic.spec.ts browser-rendering/user-agent.spec.ts
 cd tests
 npx wrangler deploy -c wrangler.runner.toml
 npx wrangler secret put RUN_TOKEN -c wrangler.runner.toml
-curl -N -X POST "$URL/run" -H "Authorization: Bearer $RUN_TOKEN" -d '{"args":["--project=smoke"]}'
+RUNNER_URL=https://playwright-test-runner.rendering.cfdata.org RUN_TOKEN=<token> node runner/run.mjs --project=smoke
 ```
 
 `--project=smoke` runs `runner/smoke/` (one pass, one known-error skip, one
