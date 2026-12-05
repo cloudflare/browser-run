@@ -31,3 +31,8 @@ run_worker_first = true
 
 [observability]
 enabled = true
+
+# Probe: the in-Worker run carries the whole run in one invocation.
+[limits]
+cpu_ms = 300000
+subrequests = 1000000

@@ -5,6 +5,9 @@
 //   /worker: servePlaywrightWorker, with `Authorization: Bearer <RUN_TOKEN>`.
 //   /browser/v1/*: Browser Run, with the same token, for runner/run.mjs to
 //     acquire and close the sessions it lends to the worker processes.
+//   POST /run {"args": [...], "binding": "BROWSER"}, with the same token: the
+//     runner in an isolate too (probe), streaming Playwright's output and
+//     ending with "[playwright exited with code N]".
 //   anything else: the test server's assets.
 //
 // The browser loads test pages from the test server hostnames (`http://*.test`),
@@ -19,12 +22,13 @@ import {
   testServerOutboundByHost,
   testServerPrefix,
 } from '@cloudflare/browser-test-runtime/worker-routes';
-import { servePlaywrightWorker } from '@cloudflare/kitebuild-playwright-spec-runner';
-import { acquire } from '@cloudflare/playwright';
+import { runPlaywrightPhase, servePlaywrightWorker } from '@cloudflare/kitebuild-playwright-spec-runner';
+import { acquire, connect } from '@cloudflare/playwright';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 
+import RUNNER_PAYLOAD from '../../runner/dist/runner-payload.txt';
 import WORKER_PAYLOAD from '../../runner/dist/worker-payload.txt';
-import { BUILD, project } from './project';
+import { BUILD, PROJECT_ROOT, project } from './project';
 
 import type { BrowserBindingName } from '../utils';
 
@@ -53,6 +57,11 @@ export default {
   async fetch(request: Request, env: RunnerEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const browserRun = url.pathname.startsWith('/browser/v1/');
+    if (url.pathname === '/run' && request.method === 'POST') {
+      if (!env.RUN_TOKEN || request.headers.get('Authorization') !== `Bearer ${env.RUN_TOKEN}`)
+        return new Response('Unauthorized', { status: 401 });
+      return runInWorker(request, env, ctx, url);
+    }
     if (url.pathname !== '/worker' && !browserRun)
       return await serveTestAsset(request, env.ASSETS);
     if (!env.RUN_TOKEN || request.headers.get('Authorization') !== `Bearer ${env.RUN_TOKEN}`)
@@ -100,4 +109,67 @@ async function acquireWithTestServerRoutes(binding: BrowserRun, testAssets: Fetc
     const message = error instanceof Error ? error.message : String(error);
     return new Response(`Unable to acquire a Browser Run session: ${message}`, { status: 502 });
   }
+}
+
+const RUN_TIMEOUT_MS = 60 * 60 * 1000;
+const KEEP_ALIVE_MS = 10 * 60 * 1000;
+
+// Probe: the whole run in this Worker, the runner in an isolate as well, with
+// the memory settings runner/run.mjs uses. Lends one Browser Run session per
+// worker slot as run.mjs does; a worker process whose session has ended
+// launches its own browser (fixtures.ts).
+async function runInWorker(request: Request, env: RunnerEnv, ctx: ExecutionContext, url: URL): Promise<Response> {
+  const { args = [], binding: bindingName = 'BROWSER', workers = 3, groupsPerIsolate = 3 } =
+    await request.json<{ args?: string[]; binding?: BrowserBindingName; workers?: number; groupsPerIsolate?: number }>();
+  const binding = env[bindingName];
+  if (!binding)
+    return new Response(`no Browser Run binding ${bindingName}`, { status: 400 });
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = writable.getWriter();
+  const encoder = new TextEncoder();
+  // A caller that disconnects only loses output; the run still finishes.
+  const write = (text: string) => void writer.write(encoder.encode(text)).catch(() => {});
+  ctx.waitUntil((async () => {
+    const started = Date.now();
+    const sessionIds: string[] = [];
+    try {
+      for (let slot = 0; slot < workers; slot++) {
+        const { sessionId } = await acquire(binding, { outboundByHost: testServerOutboundByHost(env.TEST_ASSETS), keep_alive: KEEP_ALIVE_MS });
+        sessionIds.push(sessionId);
+      }
+      write(`[run: ${workers} sessions in ${Date.now() - started} ms]\n`);
+      const options = project(testServerPrefix(url));
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const result = await Promise.race([
+        runPlaywrightPhase({
+          ...options,
+          loader: env.LOADER,
+          payloads: { runner: RUNNER_PAYLOAD, worker: WORKER_PAYLOAD },
+          phase: 'run',
+          argv: ['test', `--workers=${workers}`, ...args],
+          cwd: PROJECT_ROOT,
+          env: { ...options.env, BROWSER_BINDING: bindingName, BROWSER_SESSION_IDS: sessionIds.join(',') },
+          workerBindings: { BROWSER: binding, [bindingName]: binding, TEST_ASSETS: env.TEST_ASSETS },
+          workerOutbound: ctx.exports.Outbound({ props: {} }),
+          groupsPerIsolate,
+          stdout: write,
+          stderr: write,
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`timed out after ${RUN_TIMEOUT_MS / 1000}s`)), RUN_TIMEOUT_MS);
+        }),
+      ]).finally(() => clearTimeout(timer));
+      write(`\n[playwright exited with code ${'code' in result ? result.code : 1} after ${Math.round((Date.now() - started) / 1000)} s]\n`);
+    } catch (error) {
+      write(`\n[playwright run failed after ${Math.round((Date.now() - started) / 1000)} s: ${String((error as Error)?.stack ?? error)}]\n`);
+    } finally {
+      await Promise.allSettled(sessionIds.map(async sessionId => {
+        const browser = await connect(binding, sessionId);
+        const cdp = await browser.newBrowserCDPSession();
+        await cdp.send('Browser.close').catch(() => {});
+      }));
+      await writer.close().catch(() => {});
+    }
+  })());
+  return new Response(readable, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
