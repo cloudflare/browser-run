@@ -141,8 +141,9 @@ export const skipTests: string[] = [
   // Calls server.waitForRequest, which the Worker TestServer does not support, while a
   // page.waitForRequest is pending. The skip then arrives as a failure.
   'library/browsercontext-user-agent.spec.ts > UA-007 should preserve custom user agent in route.fetch',
-  // OPFS needs a secure context. Over HTTPS (see httpsTests.ts) the zone of the test assets Worker
-  // adds its Bot Management cookie, and the test expects a storage state without cookies.
+  // OPFS needs a secure context, and the test server pages are not one. On the HTTPS test assets
+  // Worker (see httpsTests.ts) the storage state gets the zone's __cf_bm cookie, and the test
+  // expects a storage state without cookies.
   'library/browsercontext-storage-state.spec.ts > ST-005 should round-trip OPFS',
   // Browser Run blocks file:// URLs (net::ERR_BLOCKED_BY_ADMINISTRATOR). Upstream v1.58 skipped
   // these tests in service mode, v1.62 does not.

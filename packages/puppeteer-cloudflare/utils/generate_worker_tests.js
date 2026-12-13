@@ -128,6 +128,30 @@ function tracingTempDirectoryPlugin() {
   };
 }
 
+// Two Locator.fill tests expect the fill to finish within 500 ms. That is too
+// short for the round trips to a Browser Run browser: they passed in one full
+// run and timed out in the next. The tests that expect a timeout keep 500 ms.
+function locatorFillTimeoutPlugin() {
+  return {
+    name: 'locator-fill-timeout',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.endsWith('/locator.test.ts')) {
+        return;
+      }
+      const from = "await page.locator('input').setTimeout(500).fill(newValue);";
+      // Fail the build if upstream changes this text.
+      if (code.split(from).length !== 2) {
+        throw new Error(`locator-fill-timeout: expected ${JSON.stringify(from)} once in ${id}`);
+      }
+      return code.replace(
+        from,
+        "await page.locator('input').setTimeout(5000).fill(newValue);",
+      );
+    },
+  };
+}
+
 // Browser Run accepts DOM.setFileInputFiles paths only under its download
 // directory. The files don't need to exist: these tests only check the name,
 // type and events of the File that the page gets.
@@ -245,6 +269,7 @@ ${[...testFiles, ...cloudflareTestFiles]
       setTestFilePlugin(),
       tracingTempDirectoryPlugin(),
       uploadDirectoryPlugin(),
+      locatorFillTimeoutPlugin(),
       remoteTestServerPlugin(),
     ],
     root: sourceTestsDir,
