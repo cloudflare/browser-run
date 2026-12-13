@@ -58,6 +58,7 @@ export const skipTests: string[] = [
     "page.test.ts > Page > Page.addScriptTag > should work with a path",
     "page.test.ts > Page > Page.addScriptTag > should include sourcemap when path is provided",
     "page.test.ts > Page > Page.addStyleTag > should work with a path",
+    "page.test.ts > Page > Page.addStyleTag > should work with a path when the options are reused",
     "page.test.ts > Page > Page.addStyleTag > should include sourcemap when path is provided",
     "elementhandle.test.ts > ElementHandle specs > ElementHandle[Symbol.dispose] > should work",
     "elementhandle.test.ts > ElementHandle specs > ElementHandle[Symbol.asyncDispose] > should work",
@@ -187,9 +188,26 @@ export const skipTests: string[] = [
     "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC TURN requests over UDP",
     "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC TURN requests over TCP",
 
+    // These tests open a WebSocket connection to the test server. The Worker
+    // TestServer does not accept WebSocket connections.
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > no restrictions > should open WebSocket connections from a page",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > no restrictions > should open WebSocket connections from a dedicated worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > no restrictions > should open WebSocket connections from a shared worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > no restrictions > should open WebSocket connections from a service worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > dynamic restrictions > applies and clears restrictions on WebSocket connections from a page",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > dynamic restrictions > applies and clears restrictions on WebSocket connections from a dedicated worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > dynamic restrictions > applies and clears restrictions on WebSocket connections from a shared worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > dynamic restrictions > applies and clears restrictions on WebSocket connections from a service worker",
+
+    // The page registers a service worker, which needs a secure context. The
+    // test assets Worker (see httpsTests.ts) serves the Playwright assets,
+    // which do not have this page.
+    "cdp/network_restrictions.test.ts > Network Restrictions > no restrictions > should not affect fetch requests made by a service worker during install",
+
     // Page.startScreenRecording is not available before Chrome 153. This matches
     // Puppeteer's own TestExpectations.json.
     "page.test.ts > Page > Page.record > should record page",
+    "page.test.ts > Page > Page.record > should record browser window",
 
     // TODO: Run these tests again when Browser Run outbound Workers support
     // HTTPS. Test pages load from http://test-server.test, which is not a
