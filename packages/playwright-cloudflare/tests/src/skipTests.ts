@@ -30,7 +30,6 @@ export const skipTests: string[] = [
   'library/download.spec.ts > DO-031 should be able to download a PDF file',
   'library/har.spec.ts > HA-025 should attach content',
   'library/har.spec.ts > HA-001 should have version and creator',
-  'library/har.spec.ts > should include API request',
   'library/har.spec.ts > HA-021 should include content @smoke',
   'library/har.spec.ts > HA-013 should include cookies',
   'library/har.spec.ts > HA-028 should include sizes',
@@ -118,8 +117,7 @@ export const skipTests: string[] = [
   'page/page-basic.spec.ts > PA-014 should have sane user agent',
   // New in v1.62. The result depends on the Browser Run browser: these pass with wrangler dev,
   // but fail against the deployed test Worker. (hover: hover) needs the --blink-settings flags
-  // that Playwright passes when it launches a headless browser. 20 page.requestGC() calls exceed
-  // the test timeout.
+  // that Playwright passes when it launches a headless browser.
   'page/page-emulate-media.spec.ts > EM-012 should report hover and fine pointer for desktop',
   'page/page-evaluate.spec.ts > EV-045 should properly serialize PerformanceMeasure object',
   'page/page-evaluate.spec.ts > EV-073 should respect use strict expression',
