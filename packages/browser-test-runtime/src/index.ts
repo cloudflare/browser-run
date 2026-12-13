@@ -1,10 +1,12 @@
 import fs from 'fs';
 
-import {asLocatorDescription} from '@isomorphic/locatorGenerators';
 import {ManualPromise} from '@isomorphic/manualPromise';
 import {
   getActionGroup,
+  renderParamsForCall,
+  renderSubtitleForCall,
   renderTitleForCall,
+  truncateParam,
 } from '@isomorphic/protocolFormatter';
 import {setTimeOrigin, timeOrigin} from '@isomorphic/time';
 import {currentZone} from '@utils/zones';
@@ -246,28 +248,32 @@ export class TestRunner {
 
 const tracingGroupSteps: TestStepInternal[] = [];
 
+// Mirrors the csiListener in playwright/src/index.ts.
 const expectApiListener: ClientInstrumentationListener = {
   onApiCallBegin: (data, channel) => {
     const testInfo = currentTestInfo();
-    if (
-      !testInfo ||
-      data.apiName.includes('setTestIdAttribute') ||
-      data.apiName === 'tracing.groupEnd'
-    ) {
+    if (!testInfo) return;
+    if (channel.type === 'Tracing' && channel.method === 'tracingGroupEnd') {
+      // The "tracing.group" step ends together with the "tracing.groupEnd" call.
+      data.userData = (error?: Error) => {
+        return tracingGroupSteps.pop()?.complete({error});
+      };
       return;
     }
     const zone = currentZone().data<TestStepInternal>('stepZone');
-    if (zone?.category === 'expect') {
-      if (zone.apiName) data.apiName = zone.apiName;
-      if (zone.shortTitle || zone.title)
-        data.title = zone.shortTitle ?? zone.title;
-      data.stepId = zone.stepId;
+    const isExpectCall =
+      (channel.type === 'Frame' && channel.method === 'expect') ||
+      (channel.type === 'Page' && channel.method === 'expectScreenshot');
+    if (zone && zone.category === 'expect' && isExpectCall) {
+      // The call id is the protocol message id, so only the expect call itself
+      // can take the id of the enclosing expect step.
+      data.callId = zone.stepId;
       return;
     }
 
     const step = testInfo._addStep(
       {
-        location: data.frames[0],
+        stack: data.frames,
         category: 'pw:api',
         title: renderTitle(
           channel.type,
@@ -275,23 +281,31 @@ const expectApiListener: ClientInstrumentationListener = {
           channel.params,
           data.title,
         ),
-        apiName: data.apiName,
-        params: channel.params,
+        subtitle: renderSubtitle(channel.type, channel.method, channel.params),
+        params: renderParamsForCall({
+          type: channel.type,
+          method: channel.method,
+          params: channel.params,
+        }),
         group: getActionGroup({type: channel.type, method: channel.method}),
       },
       tracingGroupSteps[tracingGroupSteps.length - 1],
     );
-    data.userData = step;
-    data.stepId = step.stepId;
-    if (data.apiName === 'tracing.group') tracingGroupSteps.push(step);
+    data.callId = step.stepId;
+    if (channel.type === 'Tracing' && channel.method === 'tracingGroup') {
+      // The step ends later, when the matching "tracing.groupEnd" call finishes.
+      tracingGroupSteps.push(step);
+    } else {
+      data.userData = (error?: Error) => {
+        return step.complete({error});
+      };
+    }
   },
   onApiCallEnd: data => {
-    if (data.apiName === 'tracing.group') return;
-    if (data.apiName === 'tracing.groupEnd') {
-      tracingGroupSteps.pop()?.complete({error: data.error});
-      return;
-    }
-    data.userData?.complete({error: data.error});
+    const completeStep = data.userData as
+      | ((error?: Error) => void)
+      | undefined;
+    completeStep?.(data.error);
   },
 };
 
@@ -301,12 +315,16 @@ function renderTitle(
   params: Record<string, string> | undefined,
   title?: string,
 ) {
-  const prefix = renderTitleForCall({title, type, method, params});
-  const selector =
-    typeof params?.selector === 'string'
-      ? asLocatorDescription('javascript', params.selector)
-      : undefined;
-  return prefix + (selector ? ` ${selector}` : '');
+  return renderTitleForCall({title, type, method, params});
+}
+
+function renderSubtitle(
+  type: string,
+  method: string,
+  params: Record<string, string> | undefined,
+) {
+  const subtitle = renderSubtitleForCall({type, method, params});
+  return subtitle === undefined ? undefined : truncateParam(subtitle);
 }
 
 export interface Instrumentation {

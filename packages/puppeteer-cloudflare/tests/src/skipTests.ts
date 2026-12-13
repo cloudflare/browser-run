@@ -171,6 +171,22 @@ export const skipTests: string[] = [
     "cdp/network_restrictions.test.ts > Network Restrictions > should detach from targets violating allowlist when connecting to a running browser",
     "dialog.test.ts > Page.Events.Dialog > should see dialogs handled by other connections",
 
+    // These tests listen on a UDP or TCP port of the test runner with node:dgram
+    // and node:net, and expect the browser to reach it on 127.0.0.1. The Browser
+    // Run browser is on another machine, and Workers cannot listen on a port.
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > blocklist > should not send WebTransport packets to hosts in the blocklist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > blocklist > should not send WebRTC STUN requests to hosts in the blocklist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > blocklist > should not send WebRTC TURN requests over UDP to hosts in the blocklist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > blocklist > should not send WebRTC TURN requests over TCP to hosts in the blocklist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > allowlist > should not send WebTransport packets to hosts not in the allowlist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > allowlist > should not send WebRTC STUN requests to hosts not in the allowlist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > allowlist > should not send WebRTC TURN requests over UDP to hosts not in the allowlist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > allowlist > should not send WebRTC TURN requests over TCP to hosts not in the allowlist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebTransport packets",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC STUN requests",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC TURN requests over UDP",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC TURN requests over TCP",
+
     // Page.startScreenRecording is not available before Chrome 153. This matches
     // Puppeteer's own TestExpectations.json.
     "page.test.ts > Page > Page.record > should record page",

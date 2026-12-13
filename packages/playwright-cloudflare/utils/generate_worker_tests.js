@@ -6,6 +6,8 @@ const basedir = path.dirname(fileURLToPath(import.meta.url));
 
 const excludedFiles = [
   'page/page-leaks.spec.ts',
+  // starts a Node.js child process that loads playwright-core from the file system
+  'library/browsers-path.spec.ts',
   'library/browsertype-connect.spec.ts',
   'library/browsertype-launch-selenium.spec.ts',
   'library/browsertype-launch-server.spec.ts',

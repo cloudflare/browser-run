@@ -46,7 +46,7 @@ const external = [
   'dns',
   'events',
   'fs',
-  // chokidar 5 (playwright v1.65) imports the promises API by subpath
+  // chokidar (in the playwright v1.65 utilsBundle) imports the promises API by subpath
   'fs/promises',
   'http',
   'http2',

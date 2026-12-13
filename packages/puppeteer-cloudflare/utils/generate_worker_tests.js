@@ -25,7 +25,6 @@ const excludedFiles = [
   'cdp/heapSnapshot.test.ts',
   'cdp/interventionHeaders.test.ts',
   'cdp/network.test.ts',
-  'cdp/network_restrictions.test.ts',
   'cdp/pdf.test.ts',
   'cdp/pipe.test.ts',
   'cdp/prerender.test.ts',
@@ -354,6 +353,9 @@ ${[...testFiles, ...cloudflareTestFiles]
           'node:child_process',
           'node:constants',
           'node:crypto',
+          // cdp/network_restrictions.test.ts listens for UDP packets. Its tests
+          // that do so are in skipTests.
+          'node:dgram',
           'node:dns',
           'node:domain',
           'node:events',
