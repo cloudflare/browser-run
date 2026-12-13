@@ -1,8 +1,8 @@
 diff --git a/packages/puppeteer-core/src/api/Browser.ts b/packages/puppeteer-core/src/api/Browser.ts
-index 712e1eeda53..99e7002dbdd 100644
+index 63309be..2ff58f3 100644
 --- a/packages/puppeteer-core/src/api/Browser.ts
 +++ b/packages/puppeteer-core/src/api/Browser.ts
-@@ -903,4 +903,13 @@ export abstract class Browser extends EventEmitter<BrowserEvents> {
+@@ -1182,4 +1182,13 @@ export abstract class Browser extends EventEmitter<BrowserEvents> {
     * @internal
     */
    abstract isIssuesEnabled(): boolean;
@@ -17,10 +17,10 @@ index 712e1eeda53..99e7002dbdd 100644
 +  }
  }
 diff --git a/packages/puppeteer-core/src/cdp/Browser.ts b/packages/puppeteer-core/src/cdp/Browser.ts
-index 094caa838cb..19d5a867724 100644
+index ba26016..893dbf8 100644
 --- a/packages/puppeteer-core/src/cdp/Browser.ts
 +++ b/packages/puppeteer-core/src/cdp/Browser.ts
-@@ -87,6 +87,7 @@ export class CdpBrowser extends BrowserBase {
+@@ -90,6 +90,7 @@ export class CdpBrowser extends BrowserBase {
      blocklist: string[] | undefined = undefined,
      allowlist: string[] | undefined = undefined,
      logger: Logger,
@@ -28,24 +28,24 @@ index 094caa838cb..19d5a867724 100644
    ): Promise<CdpBrowser> {
      const browser = new CdpBrowser(
        connection,
-@@ -103,6 +104,7 @@ export class CdpBrowser extends BrowserBase {
+@@ -106,6 +107,7 @@ export class CdpBrowser extends BrowserBase {
        blocklist,
        allowlist,
        logger,
 +      sessionId,
      );
  
-     if (allowlist) {
-@@ -139,6 +141,8 @@ export class CdpBrowser extends BrowserBase {
-   #version?: Deferred<Protocol.Browser.GetVersionResponse>;
-   #hasNetworkRestrictions = false;
+     if (acceptInsecureCerts) {
+@@ -143,6 +145,8 @@ export class CdpBrowser extends BrowserBase {
+     clicks: false,
+   };
    #subscriptions = new DisposableStack();
 +  // Keep the remote Browser Run session available for diagnostics.
 +  #sessionId: string;
  
    constructor(
      connection: Connection,
-@@ -155,6 +159,7 @@ export class CdpBrowser extends BrowserBase {
+@@ -159,6 +163,7 @@ export class CdpBrowser extends BrowserBase {
      blocklist: string[] | undefined = undefined,
      allowlist: string[] | undefined = undefined,
      logger: Logger,
@@ -53,7 +53,7 @@ index 094caa838cb..19d5a867724 100644
    ) {
      super(logger);
      this.#networkEnabled = networkEnabled;
-@@ -197,6 +202,7 @@ export class CdpBrowser extends BrowserBase {
+@@ -201,6 +206,7 @@ export class CdpBrowser extends BrowserBase {
          new CdpBrowserContext(this.#connection, this, contextId, logger),
        );
      }
@@ -61,7 +61,7 @@ index 094caa838cb..19d5a867724 100644
    }
  
    #emitDisconnected = () => {
-@@ -767,4 +773,12 @@ export class CdpBrowser extends BrowserBase {
+@@ -924,4 +930,12 @@ export class CdpBrowser extends BrowserBase {
    override isIssuesEnabled(): boolean {
      return this.#issuesEnabled;
    }
@@ -75,25 +75,26 @@ index 094caa838cb..19d5a867724 100644
 +  }
  }
 diff --git a/packages/puppeteer-core/src/cdp/Frame.ts b/packages/puppeteer-core/src/cdp/Frame.ts
-index 6835dbd8253..0835458e8cf 100644
+index 061a977..b18244a 100644
 --- a/packages/puppeteer-core/src/cdp/Frame.ts
 +++ b/packages/puppeteer-core/src/cdp/Frame.ts
-@@ -13,9 +13,9 @@ import type {SetContentWaitForOptions, WaitForOptions} from '../api/Frame.js';
+@@ -14,10 +14,10 @@ import type {SetContentWaitForOptions, WaitForOptions} from '../api/Frame.js';
  import {Frame, FrameEvent, throwIfDetached} from '../api/Frame.js';
  import type {HTTPResponse} from '../api/HTTPResponse.js';
  import type {WaitTimeoutOptions} from '../api/Page.js';
 +import type {Realm} from '../api/Realm.js';
  import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
  import {UnsupportedOperation} from '../common/Errors.js';
+ import {fromAbortSignal} from '../common/util.js';
 -import type {Realm} from '../puppeteer-core.js';
  import {Deferred} from '../util/Deferred.js';
  import {disposeSymbol} from '../util/disposable.js';
  import {isErrorLike} from '../util/ErrorLike.js';
 diff --git a/packages/puppeteer-core/src/cdp/Page.ts b/packages/puppeteer-core/src/cdp/Page.ts
-index 3a881be5fc2..648c40f87ee 100644
+index 9967093..6b26146 100644
 --- a/packages/puppeteer-core/src/cdp/Page.ts
 +++ b/packages/puppeteer-core/src/cdp/Page.ts
-@@ -742,16 +742,36 @@ export class CdpPage extends Page {
+@@ -904,16 +904,36 @@ export class CdpPage extends Page {
        if (!cookie.url && pageURL.startsWith('http')) {
          item.url = pageURL;
        }
@@ -130,7 +131,7 @@ index 3a881be5fc2..648c40f87ee 100644
          await this.#primaryTargetClient.send('Network.deleteCookies', {
            ...item,
 -          partitionKey: {
--            topLevelSite: url.origin.replace(`:${url.port}`, ''),
+-            topLevelSite: `${url.protocol}//${url.hostname}`,
 -            hasCrossSiteAncestor: false,
 -          },
 +          partitionKey,
@@ -138,23 +139,26 @@ index 3a881be5fc2..648c40f87ee 100644
        }
      }
 diff --git a/packages/puppeteer-core/src/common/BrowserConnector.ts b/packages/puppeteer-core/src/common/BrowserConnector.ts
-index 0836243b8eb..f78bb01b4a4 100644
+index ff32f35..547cc0a 100644
 --- a/packages/puppeteer-core/src/common/BrowserConnector.ts
 +++ b/packages/puppeteer-core/src/common/BrowserConnector.ts
-@@ -6,23 +6,15 @@
+@@ -5,25 +5,17 @@
+  */
  
- import {URLPattern} from '../../third_party/urlpattern-polyfill/urlpattern-polyfill.js';
  import type {Browser} from '../api/Browser.js';
 -import {_connectToBiDiBrowser} from '../bidi/BrowserConnector.js';
  import {_connectToCdpBrowser} from '../cdp/BrowserConnector.js';
 -import {environment, isNode} from '../environment.js';
  import {assert} from '../util/assert.js';
- import {isErrorLike} from '../util/ErrorLike.js';
+-import {isErrnoException, isErrorLike} from '../util/ErrorLike.js';
++import {isErrorLike} from '../util/ErrorLike.js';
  
 +import {BrowserWebSocketTransport} from './BrowserWebSocketTransport.js';
  import type {ConnectionTransport} from './ConnectionTransport.js';
  import type {ConnectOptions} from './ConnectOptions.js';
  import type {Logger} from './Debug.js';
+ import {UnsupportedOperation} from './Errors.js';
+ import {assertSupportedUrlRestrictions} from './util.js';
  
 -const getWebSocketTransportClass = async () => {
 -  return isNode
@@ -166,7 +170,7 @@ index 0836243b8eb..f78bb01b4a4 100644
  /**
   * Users should never call this directly; it's called when calling
   * `puppeteer.connect`. This method attaches Puppeteer to an existing browser instance.
-@@ -67,23 +59,14 @@ export async function _connectToBrowser(
+@@ -42,23 +34,14 @@ export async function _connectToBrowser(
    const {connectionTransport, endpointUrl} =
      await getConnectionTransport(options);
  
@@ -198,7 +202,7 @@ index 0836243b8eb..f78bb01b4a4 100644
  }
  
  /**
-@@ -94,7 +77,7 @@ export async function _connectToBrowser(
+@@ -69,7 +52,7 @@ export async function _connectToBrowser(
  async function getConnectionTransport(
    options: ConnectOptions & {logger: Logger},
  ): Promise<{connectionTransport: ConnectionTransport; endpointUrl: string}> {
@@ -207,7 +211,7 @@ index 0836243b8eb..f78bb01b4a4 100644
    // `wsOptions.headers` supersedes the deprecated top-level `headers`.
    const headers = options.wsOptions?.headers ?? options.headers ?? {};
    const wsOptions = options.wsOptions ?? {};
-@@ -102,18 +85,17 @@ async function getConnectionTransport(
+@@ -77,18 +60,17 @@ async function getConnectionTransport(
    assert(
      Number(!!browserWSEndpoint) +
        Number(!!browserURL) +
@@ -230,7 +234,7 @@ index 0836243b8eb..f78bb01b4a4 100644
          browserWSEndpoint,
          headers,
          options.logger,
-@@ -125,9 +107,9 @@ async function getConnectionTransport(
+@@ -100,9 +82,9 @@ async function getConnectionTransport(
      };
    } else if (browserURL) {
      const connectionURL = await getWSEndpoint(browserURL, headers);
@@ -242,7 +246,7 @@ index 0836243b8eb..f78bb01b4a4 100644
          connectionURL,
          headers,
          options.logger,
-@@ -137,59 +119,6 @@ async function getConnectionTransport(
+@@ -112,70 +94,6 @@ async function getConnectionTransport(
        connectionTransport: connectionTransport,
        endpointUrl: connectionURL,
      };
@@ -292,6 +296,17 @@ index 0836243b8eb..f78bb01b4a4 100644
 -        endpointUrl: browserWSEndpoint,
 -      };
 -    } catch (error) {
+-      if (
+-        isErrnoException(error) &&
+-        (error.code === 'EPERM' || error.code === 'EACCES')
+-      ) {
+-        throw new Error(
+-          `Could not read DevToolsActivePort for ${options.channel} at ${portPath}: permission denied`,
+-          {
+-            cause: error,
+-          },
+-        );
+-      }
 -      throw new Error(
 -        `Could not find DevToolsActivePort for ${options.channel} at ${portPath}`,
 -        {
@@ -303,10 +318,10 @@ index 0836243b8eb..f78bb01b4a4 100644
    throw new Error('Invalid connection options');
  }
 diff --git a/packages/puppeteer-core/src/common/util.ts b/packages/puppeteer-core/src/common/util.ts
-index 1ddc8f540fd..34de0ed2948 100644
+index 21e591a..f03c83d 100644
 --- a/packages/puppeteer-core/src/common/util.ts
 +++ b/packages/puppeteer-core/src/common/util.ts
-@@ -183,7 +183,13 @@ export function evaluationString(
+@@ -205,7 +205,13 @@ export function evaluationString(
      return JSON.stringify(arg);
    }
  
@@ -321,31 +336,31 @@ index 1ddc8f540fd..34de0ed2948 100644
  }
  
  /**
-@@ -196,7 +202,21 @@ export async function getReadableAsTypedArray(
- ): Promise<Uint8Array | null> {
+@@ -219,7 +225,21 @@ export async function getReadableAsTypedArray(
    const buffers: Uint8Array[] = [];
    const reader = readable.getReader();
--  if (path) {
-+  if (
-+    path &&
-+    globalThis.navigator?.userAgent === 'Cloudflare-Workers'
-+  ) {
-+    // Workers file handles do not preserve repeated writeFile append behavior,
-+    // so write the full content once.
-+    while (true) {
-+      const {done, value} = await reader.read();
-+      if (done) {
-+        break;
+   try {
+-    if (path) {
++    if (
++      path &&
++      globalThis.navigator?.userAgent === 'Cloudflare-Workers'
++    ) {
++      // Workers file handles do not preserve repeated writeFile append
++      // behavior, so write the full content once.
++      while (true) {
++        const {done, value} = await reader.read();
++        if (done) {
++          break;
++        }
++        buffers.push(value);
 +      }
-+      buffers.push(value);
-+    }
-+    await environment.value.writeFile(path, mergeUint8Arrays(buffers));
-+  } else if (path) {
-     const fileHandle = await environment.value.openFileForWriting(path);
-     try {
-       while (true) {
++      await environment.value.writeFile(path, mergeUint8Arrays(buffers));
++    } else if (path) {
+       const fileHandle = await environment.value.openFileForWriting(path);
+       try {
+         while (true) {
 diff --git a/packages/puppeteer-core/src/util/Function.ts b/packages/puppeteer-core/src/util/Function.ts
-index ae0f161c6d9..f0d5ae5f40c 100644
+index ae0f161..f0d5ae5 100644
 --- a/packages/puppeteer-core/src/util/Function.ts
 +++ b/packages/puppeteer-core/src/util/Function.ts
 @@ -29,29 +29,31 @@ export const createFunction = (
