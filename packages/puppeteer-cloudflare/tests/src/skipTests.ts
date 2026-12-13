@@ -175,14 +175,8 @@ export const skipTests: string[] = [
     // These tests listen on a UDP or TCP port of the test runner with node:dgram
     // and node:net, and expect the browser to reach it on 127.0.0.1. The Browser
     // Run browser is on another machine, and Workers cannot listen on a port.
-    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > blocklist > should not send WebTransport packets to hosts in the blocklist",
-    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > blocklist > should not send WebRTC STUN requests to hosts in the blocklist",
-    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > blocklist > should not send WebRTC TURN requests over UDP to hosts in the blocklist",
-    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > blocklist > should not send WebRTC TURN requests over TCP to hosts in the blocklist",
-    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > allowlist > should not send WebTransport packets to hosts not in the allowlist",
-    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > allowlist > should not send WebRTC STUN requests to hosts not in the allowlist",
-    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > allowlist > should not send WebRTC TURN requests over UDP to hosts not in the allowlist",
-    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > allowlist > should not send WebRTC TURN requests over TCP to hosts not in the allowlist",
+    // The blocklist and allowlist variants need launch options, so
+    // setupSeparateTestBrowserHooks (mocha-utils.ts) already skips them.
     "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebTransport packets",
     "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC STUN requests",
     "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC TURN requests over UDP",
@@ -229,10 +223,6 @@ export const skipTests: string[] = [
     // Puppeteer's own TestExpectations.json.
     "page.test.ts > Page > Page.record > should record page",
     "page.test.ts > Page > Page.record > should record browser window",
-
-    // Browser Run does not give pages a WebGL context, and a session does not
-    // take the Chrome flags that this test sets.
-    "webgl.test.ts > webgl > Create webgl context > should work",
 
     // TODO: New in v26. It reaches the test timeout in every full run against
     // Browser Run (Chrome 152), and the cause is not known. Either the back
