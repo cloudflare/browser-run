@@ -1,5 +1,5 @@
 diff --git a/packages/playwright-core/src/client/browser.ts b/packages/playwright-core/src/client/browser.ts
-index 368e518bb..c198ff67d 100644
+index 23d9d38..638846a 100644
 --- a/packages/playwright-core/src/client/browser.ts
 +++ b/packages/playwright-core/src/client/browser.ts
 @@ -60,7 +60,13 @@ export class Browser extends ChannelOwner<channels.BrowserChannel> implements ap
@@ -18,7 +18,7 @@ index 368e518bb..c198ff67d 100644
    }
  
 diff --git a/packages/playwright-core/src/client/channelOwner.ts b/packages/playwright-core/src/client/channelOwner.ts
-index f6ed9d166..07faa7d31 100644
+index ee9099b..aebe8b3 100644
 --- a/packages/playwright-core/src/client/channelOwner.ts
 +++ b/packages/playwright-core/src/client/channelOwner.ts
 @@ -22,6 +22,7 @@ import { currentZone } from '@utils/zones';
@@ -36,13 +36,13 @@ index f6ed9d166..07faa7d31 100644
 +    const apiCall = apiCallZone.getStore();
 +
      const stackTrace = captureLibraryStackTrace();
--    const apiZone: ApiZone = { title: options?.title, apiName: stackTrace.apiName, frames: stackTrace.frames, internal: options?.internal ?? false, reported: false, userData: undefined, stepId: undefined };
-+    const apiZone: ApiZone = { title: options?.title, apiName: apiCall?.apiName ?? stackTrace.apiName, frames: stackTrace.frames, internal: options?.internal ?? false, reported: false, userData: undefined, stepId: undefined };
- 
-     try {
-       const result = await currentZone().with('apiZone', apiZone).run(async () => await func(apiZone));
+-    let apiName = stackTrace.apiName;
++    let apiName = apiCall?.apiName ?? stackTrace.apiName;
+     if (apiName.startsWith('_') || apiName.includes('._'))
+       apiName = options?.title ?? apiName;
+     const apiZone: ApiZone = { title: options?.title, apiName, frames: stackTrace.frames, internal: options?.internal ?? false, reported: false, userData: undefined, callId: undefined };
 diff --git a/packages/playwright-core/src/client/clientHelper.ts b/packages/playwright-core/src/client/clientHelper.ts
-index 89037e342..2b2cb7ce3 100644
+index 89037e3..2b2cb7c 100644
 --- a/packages/playwright-core/src/client/clientHelper.ts
 +++ b/packages/playwright-core/src/client/clientHelper.ts
 @@ -32,7 +32,9 @@ export function envObjectToArray(env: NodeJS.ProcessEnv): { name: string, value:
@@ -69,7 +69,7 @@ index 89037e342..2b2cb7ce3 100644
  
  export function addSourceUrlToScript(source: string, path: string): string {
 diff --git a/packages/playwright-core/src/package.ts b/packages/playwright-core/src/package.ts
-index 180f16392..2e2bbee9b 100644
+index 180f163..2e2bbee 100644
 --- a/packages/playwright-core/src/package.ts
 +++ b/packages/playwright-core/src/package.ts
 @@ -19,7 +19,8 @@ import path from 'path';
@@ -83,7 +83,7 @@ index 180f16392..2e2bbee9b 100644
  
  export function libPath(...parts: string[]): string {
 diff --git a/packages/playwright-core/src/server/chromium/chromium.ts b/packages/playwright-core/src/server/chromium/chromium.ts
-index 68d0a9096..57671e7f5 100644
+index 727d3f9..0c276a4 100644
 --- a/packages/playwright-core/src/server/chromium/chromium.ts
 +++ b/packages/playwright-core/src/server/chromium/chromium.ts
 @@ -112,10 +112,12 @@ export class Chromium extends BrowserType {
@@ -96,8 +96,8 @@ index 68d0a9096..57671e7f5 100644
 +    return this._connectOverCDPImpl(progress, chromeTransport, closeAndWait, { ...options, persistent }, onClose);
    }
  
--  private async _connectOverCDPImpl(progress: Progress, transport: ConnectionTransport, closeAndWait: () => Promise<void>, options: types.LaunchOptions & { isLocal?: boolean, noDefaults?: boolean, artifactsDir?: string }, onClose?: () => Promise<void>) {
-+  private async _connectOverCDPImpl(progress: Progress, transport: ConnectionTransport, closeAndWait: () => Promise<void>, options: types.LaunchOptions & { isLocal?: boolean, noDefaults?: boolean, artifactsDir?: string, persistent?: boolean }, onClose?: () => Promise<void>) {
+-  private async _connectOverCDPImpl(progress: Progress, transport: ConnectionTransport, closeAndWait: () => Promise<void>, options: types.LaunchOptions & { isLocal?: boolean, noDefaults?: boolean, isWebView?: boolean, artifactsDir?: string }, onClose?: () => Promise<void>) {
++  private async _connectOverCDPImpl(progress: Progress, transport: ConnectionTransport, closeAndWait: () => Promise<void>, options: types.LaunchOptions & { isLocal?: boolean, noDefaults?: boolean, isWebView?: boolean, artifactsDir?: string, persistent?: boolean }, onClose?: () => Promise<void>) {
      let artifactsDir: string;
      const tempDirectories: string[] = [];
      if (options.artifactsDir) {
@@ -114,9 +114,9 @@ index 68d0a9096..57671e7f5 100644
          ...(options.noDefaults ? { acceptDownloads: 'internal-browser-default' as const } : {}),
        };
        const browserOptions: BrowserOptions = {
-@@ -156,7 +160,8 @@ export class Chromium extends BrowserType {
-         originalLaunchOptions: {},
+@@ -157,7 +161,8 @@ export class Chromium extends BrowserType {
          noDefaults: options.noDefaults,
+         isWebView: options.isWebView,
        };
 -      validateBrowserContextOptions(persistent, browserOptions);
 +      if (persistent)
@@ -125,10 +125,10 @@ index 68d0a9096..57671e7f5 100644
        if (!options.isLocal)
          browser._isBrowserCollocatedWithServer = false;
 diff --git a/packages/playwright-core/src/server/chromium/crBrowser.ts b/packages/playwright-core/src/server/chromium/crBrowser.ts
-index ba563a4b5..03b9b8da2 100644
+index e63331c..89f1a81 100644
 --- a/packages/playwright-core/src/server/chromium/crBrowser.ts
 +++ b/packages/playwright-core/src/server/chromium/crBrowser.ts
-@@ -562,6 +562,9 @@ export class CRBrowserContext extends BrowserContext<CREventsMap> {
+@@ -574,6 +574,9 @@ export class CRBrowserContext extends BrowserContext<CREventsMap> {
      // Ongoing downloads cause crashes in Edge, so cancel them first.
      await Promise.all([...this._downloads].map(download => download.cancel().catch(() => {})));
  
@@ -139,7 +139,7 @@ index ba563a4b5..03b9b8da2 100644
      this._browser._contexts.delete(this._browserContextId);
      for (const [targetId, serviceWorker] of this._browser._serviceWorkers) {
 diff --git a/packages/playwright-core/src/server/chromium/crDragDrop.ts b/packages/playwright-core/src/server/chromium/crDragDrop.ts
-index e104741a9..453e60721 100644
+index e104741..453e607 100644
 --- a/packages/playwright-core/src/server/chromium/crDragDrop.ts
 +++ b/packages/playwright-core/src/server/chromium/crDragDrop.ts
 @@ -93,7 +93,8 @@ export class DragManager {
@@ -153,10 +153,10 @@ index e104741a9..453e60721 100644
        await progress.race(client.send('Input.setInterceptDrags', { enabled: true }));
        try {
 diff --git a/packages/playwright-core/src/server/chromium/crNetworkManager.ts b/packages/playwright-core/src/server/chromium/crNetworkManager.ts
-index 1c720b582..8b5523403 100644
+index beb1f8a..28bbc3f 100644
 --- a/packages/playwright-core/src/server/chromium/crNetworkManager.ts
 +++ b/packages/playwright-core/src/server/chromium/crNetworkManager.ts
-@@ -515,6 +515,15 @@ export class CRNetworkManager {
+@@ -526,6 +526,15 @@ export class CRNetworkManager {
        return;
      this._maybeUpdateRequestSession(sessionInfo, request);
      const response = request.request._existingResponse();
@@ -173,10 +173,10 @@ index 1c720b582..8b5523403 100644
        response.setTransferSize(null);
        response.setEncodedBodySize(null);
 diff --git a/packages/playwright-core/src/server/chromium/crPage.ts b/packages/playwright-core/src/server/chromium/crPage.ts
-index b462b0b22..cefe2e862 100644
+index 18a459b..a3300b0 100644
 --- a/packages/playwright-core/src/server/chromium/crPage.ts
 +++ b/packages/playwright-core/src/server/chromium/crPage.ts
-@@ -566,6 +566,10 @@ class FrameSession {
+@@ -618,6 +618,10 @@ class FrameSession {
      const response = await this._client.send('Page.navigate', { url, referrer, frameId: frame._id, referrerPolicy: 'unsafeUrl' });
      if (response.isDownload)
        throw new frames.NavigationAbortedError(response.loaderId, 'Download is starting');
@@ -188,10 +188,10 @@ index b462b0b22..cefe2e862 100644
        throw new frames.NavigationAbortedError(response.loaderId, `${response.errorText} at ${url}`);
      return { newDocumentId: response.loaderId };
 diff --git a/packages/playwright-core/src/server/javascript.ts b/packages/playwright-core/src/server/javascript.ts
-index 17aaf1683..b60703b6d 100644
+index ba91068..1115301 100644
 --- a/packages/playwright-core/src/server/javascript.ts
 +++ b/packages/playwright-core/src/server/javascript.ts
-@@ -303,24 +303,77 @@ export function parseUnserializableValue(unserializableValue: string): any {
+@@ -307,24 +307,77 @@ export function parseUnserializableValue(unserializableValue: string): any {
      return -0;
  }
  
@@ -283,7 +283,7 @@ index 17aaf1683..b60703b6d 100644
      }
    }
 diff --git a/packages/playwright-core/src/server/localUtils.ts b/packages/playwright-core/src/server/localUtils.ts
-index c2b36758a..469aba38b 100644
+index f73d390..797dfaf 100644
 --- a/packages/playwright-core/src/server/localUtils.ts
 +++ b/packages/playwright-core/src/server/localUtils.ts
 @@ -82,8 +82,13 @@ export async function zip(progress: Progress, stackSessions: Map<string, StackSe
@@ -317,10 +317,10 @@ index c2b36758a..469aba38b 100644
                }).catch(error => promise.reject(error));
              })
 diff --git a/packages/playwright-core/src/server/registry/index.ts b/packages/playwright-core/src/server/registry/index.ts
-index 2b6e0141a..7ef2a581c 100644
+index bac894a..f499809 100644
 --- a/packages/playwright-core/src/server/registry/index.ts
 +++ b/packages/playwright-core/src/server/registry/index.ts
-@@ -1568,6 +1568,7 @@ function lowercaseAllKeys(json: any): any {
+@@ -1405,6 +1405,7 @@ function lowercaseAllKeys(json: any): any {
    return result;
  }
  
@@ -330,7 +330,7 @@ index 2b6e0141a..7ef2a581c 100644
  
  export { runOopDownloadBrowserMain } from './oopDownloadBrowserMain';
 diff --git a/packages/playwright-core/src/server/screenshotter.ts b/packages/playwright-core/src/server/screenshotter.ts
-index d96c32c5f..d9561092e 100644
+index 40fbe9c..7eb4f4a 100644
 --- a/packages/playwright-core/src/server/screenshotter.ts
 +++ b/packages/playwright-core/src/server/screenshotter.ts
 @@ -252,7 +252,8 @@ export class Screenshotter {
@@ -344,7 +344,7 @@ index d96c32c5f..d9561092e 100644
        if (!process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY) {
          progress.log('waiting for fonts to load...');
 diff --git a/packages/playwright-core/src/server/trace/recorder/snapshotter.ts b/packages/playwright-core/src/server/trace/recorder/snapshotter.ts
-index 90c2f3432..88181532a 100644
+index 70bb85b..0b70ab9 100644
 --- a/packages/playwright-core/src/server/trace/recorder/snapshotter.ts
 +++ b/packages/playwright-core/src/server/trace/recorder/snapshotter.ts
 @@ -94,7 +94,8 @@ export class Snapshotter {
@@ -357,22 +357,8 @@ index 90c2f3432..88181532a 100644
      this._initScript = await this._context.addInitScript(progress, initScriptSource);
      await progress.race(this._context.safeNonStallingEvaluateInAllFrames(initScriptSource, 'main'));
    }
-diff --git a/packages/playwright/src/common/configLoader.ts b/packages/playwright/src/common/configLoader.ts
-index f9ec65451..6ba9d2c91 100644
---- a/packages/playwright/src/common/configLoader.ts
-+++ b/packages/playwright/src/common/configLoader.ts
-@@ -118,7 +118,8 @@ export async function loadConfig(location: ConfigLocation, overrides?: ConfigCLI
-   // 3. Load transform options from the playwright config.
-   const babelPlugins = (userConfig as any)['@playwright/test']?.babelPlugins || [];
-   const external = userConfig.build?.external || [];
--  const jsxImportSource = path.dirname(require.resolve('playwright'));
-+  // PATCH require.resolve is not available in Cloudflare Workers, where the transform is not used
-+  const jsxImportSource = typeof require.resolve === 'function' ? path.dirname(require.resolve('playwright')) : undefined;
-   await setTransformConfig({ babelPlugins, external, jsxImportSource });
-   if (!overrides?.tsconfig)
-     await setSingleTSConfig(fullConfig?.singleTSConfigPath);
 diff --git a/packages/playwright/src/package.ts b/packages/playwright/src/package.ts
-index fdd2c47f2..4b2ba3f87 100644
+index fdd2c47..4b2ba3f 100644
 --- a/packages/playwright/src/package.ts
 +++ b/packages/playwright/src/package.ts
 @@ -19,7 +19,8 @@ import path from 'path';
@@ -386,7 +372,7 @@ index fdd2c47f2..4b2ba3f87 100644
  export function libPath(...parts: string[]): string {
    return path.join(packageRoot, 'lib', ...parts);
 diff --git a/packages/utils/crypto.ts b/packages/utils/crypto.ts
-index c5ed49e8a..ca1c42a8d 100644
+index 13060ca..c0e5ad8 100644
 --- a/packages/utils/crypto.ts
 +++ b/packages/utils/crypto.ts
 @@ -19,7 +19,13 @@ import crypto from 'crypto';
@@ -405,10 +391,10 @@ index c5ed49e8a..ca1c42a8d 100644
  
  export function calculateSha1(buffer: Buffer | string): string {
 diff --git a/packages/utils/serializedFS.ts b/packages/utils/serializedFS.ts
-index 994ebf22e..bec9e2908 100644
+index ed5f109..93f894b 100644
 --- a/packages/utils/serializedFS.ts
 +++ b/packages/utils/serializedFS.ts
-@@ -165,9 +165,13 @@ export class SerializedFS {
+@@ -169,9 +169,13 @@ export class SerializedFS {
          for (const entry of op.entries)
            zipFile.addFile(entry.value, entry.name);
          zipFile.end();

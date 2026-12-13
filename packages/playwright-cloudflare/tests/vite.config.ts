@@ -70,7 +70,7 @@ export default defineConfig({
   resolve: {
     alias: [
       // upstream tests import parts of playwright-core through this barrel
-      { find: /^(\.\.\/)+packages\/playwright-core\/lib\/coreBundle$/, replacement: path.resolve(basedir, './src/server/coreBundle') },
+      { find: /^(\.\.\/)+packages\/playwright-core\/lib\/coreBundle(\.js)?$/, replacement: path.resolve(basedir, './src/server/coreBundle') },
       ...Object.entries({
       // https://workers-nodejs-compat-matrix.pages.dev/
       'async_hooks': 'node:async_hooks',

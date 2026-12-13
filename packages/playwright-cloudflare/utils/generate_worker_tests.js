@@ -17,6 +17,8 @@ const excludedFiles = [
   'library/heap.spec.ts',
   'library/har.spec.ts',
   'library/launcher.spec.ts',
+  // unit test of the locator parser: needs no browser, and loads the client sources with require()
+  'library/locator-parser.spec.ts',
   // tests the @playwright/client bundle from the file system (reads __dirname at module scope)
   'library/playwright-client.spec.ts',
   'library/snapshotter.spec.ts',
