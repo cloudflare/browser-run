@@ -77,6 +77,7 @@ class TestServer {
   readonly CROSS_PROCESS_PREFIX: string;
   readonly EMPTY_PAGE: string;
   readonly HELLO_WORLD: string;
+  readonly HOST: string;
   readonly HOSTNAME: string;
 
   constructor(testInfo: TestInfo, assetsUrl: string) {
@@ -85,6 +86,7 @@ class TestServer {
     this.CROSS_PROCESS_PREFIX = crossProcessPrefix(this.PREFIX);
     this.EMPTY_PAGE = `${this.PREFIX}/empty.html`;
     this.HELLO_WORLD = `${this.PREFIX}/hello-world`;
+    this.HOST = new URL(this.PREFIX).host;
     this.HOSTNAME = new URL(this.PREFIX).hostname;
   }
 

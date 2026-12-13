@@ -28,6 +28,8 @@ const excludedFiles = [
   'library/trace-viewer-scrub.spec.ts',
   'library/video.spec.ts',
   'library/web-socket.spec.ts',
+  // turns on WebMCP with launch options, which a Browser Run session does not take
+  'library/webmcp.spec.ts',
 ];
 
 const sourceTestsDir = path.join(basedir, '..', '..', '..', 'submodules', 'playwright', 'tests');

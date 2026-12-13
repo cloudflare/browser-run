@@ -390,6 +390,21 @@ index 13060ca..c0e5ad8 100644
  }
  
  export function calculateSha1(buffer: Buffer | string): string {
+diff --git a/packages/utils/network.ts b/packages/utils/network.ts
+index 5f9adb3..0423ee0 100644
+--- a/packages/utils/network.ts
++++ b/packages/utils/network.ts
+@@ -214,7 +214,9 @@ const dualStackLookup: net.LookupFunction = (hostname, options, callback) => {
+ // survive two SYN retransmits, honoring a higher process-wide default when the user set one.
+ // Revisit when attempts run in parallel: https://github.com/nodejs/node/issues/48145.
+ export const happyEyeballsOptions = {
+-  lookup: dualStackLookup,
++  // PATCH: The Workers runtime resolves host names itself. Its node:http throws
++  // "The options.lookup option is not implemented" when a request has a lookup function.
++  ...(globalThis.navigator?.userAgent === 'Cloudflare-Workers' ? {} : { lookup: dualStackLookup }),
+   autoSelectFamily: true,
+   autoSelectFamilyAttemptTimeout: Math.max(5000, net.getDefaultAutoSelectFamilyAttemptTimeout()),
+ };
 diff --git a/packages/utils/serializedFS.ts b/packages/utils/serializedFS.ts
 index ed5f109..93f894b 100644
 --- a/packages/utils/serializedFS.ts
