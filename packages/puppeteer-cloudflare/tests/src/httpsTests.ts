@@ -12,6 +12,10 @@ export const httpsTests: string[] = [
   'cookies.test.ts > Cookie specs > Page.deleteCookie > should delete cookie with partition key if partition key is specified',
   'page.test.ts > Page > Page.setGeolocation > should work',
   'page.test.ts > Page > Page.setGeolocation > should remove the override when called with null',
-  // Granted permissions also need a secure context.
+  // Service workers and granted permissions also need a secure context. The
+  // three dynamic restrictions tests are in skipTests for now.
+  'cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies restrictions to a worker target',
+  'cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on an already-running service worker',
+  'cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on fetches forwarded by an already-running controlling service worker',
   'cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should connect WebRTC peers',
 ];

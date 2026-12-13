@@ -26,6 +26,11 @@ export const skipTests: string[] = [
   // v1.58 skipped them in service mode, v1.62 does not.
   'library/capabilities.spec.ts > CA-005 should play video @smoke',
   'library/capabilities.spec.ts > CA-006 should play webm video @smoke',
+  // Browser Run does not give pages a WebGL context.
+  'library/capabilities.spec.ts > CA-008 should support webgl @smoke',
+  'library/capabilities.spec.ts > CA-009 should support webgl 2 @smoke',
+  'page/page-screenshot.spec.ts > page screenshot > SS-025 should work for webgl',
+  'page/page-screenshot.spec.ts > page screenshot > SS-095 should capture webgl canvas after its drawing buffer is resized',
   'library/download.spec.ts > DO-032 should be able to download a inline PDF file via response interception',
   'library/download.spec.ts > DO-031 should be able to download a PDF file',
   'library/har.spec.ts > HA-025 should attach content',

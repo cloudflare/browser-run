@@ -205,9 +205,14 @@ export const skipTests: string[] = [
     "cdp/network_restrictions.test.ts > Network Restrictions > no restrictions > should not affect fetch requests made by a service worker during install",
 
     // TODO: These tests change the network restrictions of the shared browser
-    // with browser.restrictNetwork(). With them in the suite, about four other
-    // tests timed out in each full run against Browser Run. Find out why the
-    // restrictions stay on a Browser Run session after the test.
+    // with browser.restrictNetwork(). With them in the suite, four full runs
+    // against Browser Run each had other tests that reached the test timeout
+    // (4, 4, 5 and 1 tests, a different set each time: Actions runs
+    // 49128512718, 49134440822 and both attempts of 49136968233). Three runs
+    // without them had none (49138741654 on main, 49143553987 and
+    // 49145104146). The likely cause is that the restrictions stay on the
+    // Browser Run session for the next test. This is not proved: find the
+    // cause and run them again.
     "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > can set blocklist dynamically",
     "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > can set allowlist dynamically",
     "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > can switch directly from blocklist to allowlist",
@@ -224,6 +229,10 @@ export const skipTests: string[] = [
     // Puppeteer's own TestExpectations.json.
     "page.test.ts > Page > Page.record > should record page",
     "page.test.ts > Page > Page.record > should record browser window",
+
+    // Browser Run does not give pages a WebGL context, and a session does not
+    // take the Chrome flags that this test sets.
+    "webgl.test.ts > webgl > Create webgl context > should work",
 
     // TODO: New in v26. It reaches the test timeout in every full run against
     // Browser Run (Chrome 152), and the cause is not known. Either the back
