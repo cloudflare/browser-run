@@ -204,6 +204,22 @@ export const skipTests: string[] = [
     // which do not have this page.
     "cdp/network_restrictions.test.ts > Network Restrictions > no restrictions > should not affect fetch requests made by a service worker during install",
 
+    // TODO: These tests change the network restrictions of the shared browser
+    // with browser.restrictNetwork(). With them in the suite, about four other
+    // tests timed out in each full run against Browser Run. Find out why the
+    // restrictions stay on a Browser Run session after the test.
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > can set blocklist dynamically",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > can set allowlist dynamically",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > can switch directly from blocklist to allowlist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > blocks page.emulateNetworkConditions after restrictNetwork is called",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > does not mutate state when restrictNetwork fails with an invalid pattern",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > allows empty arrays alongside a populated or empty list",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies restrictions to a worker target",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on an already-running worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on an already-running shared worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on an already-running service worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on fetches forwarded by an already-running controlling service worker",
+
     // Page.startScreenRecording is not available before Chrome 153. This matches
     // Puppeteer's own TestExpectations.json.
     "page.test.ts > Page > Page.record > should record page",
