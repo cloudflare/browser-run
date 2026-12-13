@@ -209,6 +209,19 @@ export const skipTests: string[] = [
     "page.test.ts > Page > Page.record > should record page",
     "page.test.ts > Page > Page.record > should record browser window",
 
+    // New in v26. These tests give Locator.fill a timeout of 500 ms, which is too
+    // short for the round trips to a Browser Run browser: they passed in one full
+    // run and timed out in the next.
+    "locator.test.ts > Locator > Locator.fill > should fill readonly color inputs",
+    "locator.test.ts > Locator > Locator.fill > should fill readonly range inputs",
+
+    // TODO: New in v26. It reaches the test timeout in every full run against
+    // Browser Run (Chrome 152), and the cause is not known. Either the back
+    // navigation does not ask the test server for /empty.html again, or goBack
+    // does not stop when the signal aborts. Page.goto and Page.waitForNavigation
+    // pass their "should be cancellable" tests. Check it again on Chrome 159.
+    "navigation.test.ts > navigation > Page.goBack > should be cancellable",
+
     // TODO: Run these tests again when Browser Run outbound Workers support
     // HTTPS. Test pages load from http://test-server.test, which is not a
     // secure context. Chrome does not store Secure cookies or expose

@@ -9,7 +9,6 @@ export const httpsTests: string[] = [
   // orientation events on them.
   'library/browsercontext-clearcookies.spec.ts > CO-049 should not transiently delete non-matching cookies when filtering',
   'library/browsercontext-service-worker-policy.spec.ts > WO-027 should allow service workers by default',
-  'library/browsercontext-storage-state.spec.ts > ST-005 should round-trip OPFS',
   'library/capabilities.spec.ts > CA-011 should not crash on showDirectoryPicker',
   'library/capabilities.spec.ts > CA-012 should not crash on storage.getDirectory()',
   'library/capabilities.spec.ts > CA-013 navigator.clipboard should be present',
