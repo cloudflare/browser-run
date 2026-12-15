@@ -25,7 +25,7 @@
   },
   "scripts": {
     "patch": "cd ../.. && npm run patch:puppeteer",
-    "ci:puppeteer": "cd ../../submodules/puppeteer && npm ci --ignore-scripts",
+    "ci:puppeteer": "cd ../../submodules/puppeteer && npm ci --ignore-scripts && npm run build --workspace @puppeteer/eslint",
     "build:puppeteer": "cd ../../submodules/puppeteer && npm run build --workspace puppeteer-core",
     "build": "node ../../scripts/with-patch.mjs puppeteer npm run build:patched",
     "build:patched": "npm run ci:puppeteer && npm run build:puppeteer && npx vite build && npm run build:types",
@@ -51,11 +51,11 @@
   },
   "dependencies": {
     "@types/node": "^18.17.15",
-    "devtools-protocol": "0.0.1666840",
+    "devtools-protocol": "0.0.1734725",
     "mitt": "3.0.1",
-    "parsel-js": "1.2.2",
+    "parsel-js": "1.2.3",
     "rxjs": "7.8.2",
-    "typed-query-selector": "^2.12.1",
+    "typed-query-selector": "^2.12.4",
     "urlpattern-polyfill": "10.1.0"
   },
   "devDependencies": {

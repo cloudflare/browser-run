@@ -20,6 +20,7 @@ const excludedFiles = [
   'cdp/bfcache.test.ts',
   'cdp/CDPSession.test.ts',
   'cdp/devtools.test.ts',
+  'cdp/discardedTabs.test.ts',
   'cdp/extensions.test.ts',
   'cdp/heapSnapshot.test.ts',
   'cdp/interventionHeaders.test.ts',
@@ -123,6 +124,30 @@ function tracingTempDirectoryPlugin() {
         return;
       }
       return code.replaceAll('import.meta.dirname', JSON.stringify('/tmp'));
+    },
+  };
+}
+
+// Two Locator.fill tests expect the fill to finish within 500 ms. That is too
+// short for the round trips to a Browser Run browser: they passed in one full
+// run and timed out in the next. The tests that expect a timeout keep 500 ms.
+function locatorFillTimeoutPlugin() {
+  return {
+    name: 'locator-fill-timeout',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.endsWith('/locator.test.ts')) {
+        return;
+      }
+      const from = "await page.locator('input').setTimeout(500).fill(newValue);";
+      // Fail the build if upstream changes this text.
+      if (code.split(from).length !== 2) {
+        throw new Error(`locator-fill-timeout: expected ${JSON.stringify(from)} once in ${id}`);
+      }
+      return code.replace(
+        from,
+        "await page.locator('input').setTimeout(5000).fill(newValue);",
+      );
     },
   };
 }
@@ -244,6 +269,7 @@ ${[...testFiles, ...cloudflareTestFiles]
       setTestFilePlugin(),
       tracingTempDirectoryPlugin(),
       uploadDirectoryPlugin(),
+      locatorFillTimeoutPlugin(),
       remoteTestServerPlugin(),
     ],
     root: sourceTestsDir,
@@ -352,6 +378,9 @@ ${[...testFiles, ...cloudflareTestFiles]
           'node:child_process',
           'node:constants',
           'node:crypto',
+          // cdp/network_restrictions.test.ts listens for UDP packets. Its tests
+          // that do so are in skipTests.
+          'node:dgram',
           'node:dns',
           'node:domain',
           'node:events',

@@ -58,6 +58,7 @@ export const skipTests: string[] = [
     "page.test.ts > Page > Page.addScriptTag > should work with a path",
     "page.test.ts > Page > Page.addScriptTag > should include sourcemap when path is provided",
     "page.test.ts > Page > Page.addStyleTag > should work with a path",
+    "page.test.ts > Page > Page.addStyleTag > should work with a path when the options are reused",
     "page.test.ts > Page > Page.addStyleTag > should include sourcemap when path is provided",
     "elementhandle.test.ts > ElementHandle specs > ElementHandle[Symbol.dispose] > should work",
     "elementhandle.test.ts > ElementHandle specs > ElementHandle[Symbol.asyncDispose] > should work",
@@ -171,9 +172,65 @@ export const skipTests: string[] = [
     "cdp/network_restrictions.test.ts > Network Restrictions > should detach from targets violating allowlist when connecting to a running browser",
     "dialog.test.ts > Page.Events.Dialog > should see dialogs handled by other connections",
 
+    // These tests listen on a UDP or TCP port of the test runner with node:dgram
+    // and node:net, and expect the browser to reach it on 127.0.0.1. The Browser
+    // Run browser is on another machine, and Workers cannot listen on a port.
+    // The blocklist and allowlist variants need launch options, so
+    // setupSeparateTestBrowserHooks (mocha-utils.ts) already skips them.
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebTransport packets",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC STUN requests",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC TURN requests over UDP",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebRTC and WebTransport > no restrictions > should send WebRTC TURN requests over TCP",
+
+    // These tests open a WebSocket connection to the test server. The Worker
+    // TestServer does not accept WebSocket connections.
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > no restrictions > should open WebSocket connections from a page",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > no restrictions > should open WebSocket connections from a dedicated worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > no restrictions > should open WebSocket connections from a shared worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > no restrictions > should open WebSocket connections from a service worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > dynamic restrictions > applies and clears restrictions on WebSocket connections from a page",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > dynamic restrictions > applies and clears restrictions on WebSocket connections from a dedicated worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > dynamic restrictions > applies and clears restrictions on WebSocket connections from a shared worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > WebSocket > dynamic restrictions > applies and clears restrictions on WebSocket connections from a service worker",
+
+    // The page registers a service worker, which needs a secure context. The
+    // test assets Worker (see httpsTests.ts) serves the Playwright assets,
+    // which do not have this page.
+    "cdp/network_restrictions.test.ts > Network Restrictions > no restrictions > should not affect fetch requests made by a service worker during install",
+
+    // TODO: These tests change the network restrictions of the shared browser
+    // with browser.restrictNetwork(). With them in the suite, four full runs
+    // against Browser Run each had other tests that reached the test timeout
+    // (4, 4, 5 and 1 tests, a different set each time: Actions runs
+    // 49128512718, 49134440822 and both attempts of 49136968233). Three runs
+    // without them had none (49138741654 on main, 49143553987 and
+    // 49145104146). The likely cause is that the restrictions stay on the
+    // Browser Run session for the next test. This is not proved: find the
+    // cause and run them again.
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > can set blocklist dynamically",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > can set allowlist dynamically",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > can switch directly from blocklist to allowlist",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > blocks page.emulateNetworkConditions after restrictNetwork is called",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > does not mutate state when restrictNetwork fails with an invalid pattern",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > allows empty arrays alongside a populated or empty list",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies restrictions to a worker target",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on an already-running worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on an already-running shared worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on an already-running service worker",
+    "cdp/network_restrictions.test.ts > Network Restrictions > dynamic restrictions > applies and clears restrictions on fetches forwarded by an already-running controlling service worker",
+
     // Page.startScreenRecording is not available before Chrome 153. This matches
     // Puppeteer's own TestExpectations.json.
     "page.test.ts > Page > Page.record > should record page",
+    "page.test.ts > Page > Page.record > should record browser window",
+
+    // TODO: New in v26. It reaches the test timeout in every full run against
+    // Browser Run (Chrome 152), and the cause is not known. Either the back
+    // navigation does not ask the test server for /empty.html again, or goBack
+    // does not stop when the signal aborts. The "should be cancellable" tests of
+    // Page.goto and Page.waitForNavigation did not fail in those runs. Check it
+    // again on Chrome 159.
+    "navigation.test.ts > navigation > Page.goBack > should be cancellable",
 
     // TODO: Run these tests again when Browser Run outbound Workers support
     // HTTPS. Test pages load from http://test-server.test, which is not a

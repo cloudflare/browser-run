@@ -6,6 +6,8 @@ const basedir = path.dirname(fileURLToPath(import.meta.url));
 
 const excludedFiles = [
   'page/page-leaks.spec.ts',
+  // starts a Node.js child process that loads playwright-core from the file system
+  'library/browsers-path.spec.ts',
   'library/browsertype-connect.spec.ts',
   'library/browsertype-launch-selenium.spec.ts',
   'library/browsertype-launch-server.spec.ts',
@@ -17,6 +19,8 @@ const excludedFiles = [
   'library/heap.spec.ts',
   'library/har.spec.ts',
   'library/launcher.spec.ts',
+  // unit test of the locator parser: needs no browser, and loads the client sources with require()
+  'library/locator-parser.spec.ts',
   // tests the @playwright/client bundle from the file system (reads __dirname at module scope)
   'library/playwright-client.spec.ts',
   'library/snapshotter.spec.ts',
@@ -24,6 +28,8 @@ const excludedFiles = [
   'library/trace-viewer-scrub.spec.ts',
   'library/video.spec.ts',
   'library/web-socket.spec.ts',
+  // turns on WebMCP with launch options, which a Browser Run session does not take
+  'library/webmcp.spec.ts',
 ];
 
 const sourceTestsDir = path.join(basedir, '..', '..', '..', 'submodules', 'playwright', 'tests');
