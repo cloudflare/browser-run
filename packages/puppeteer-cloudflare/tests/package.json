@@ -23,7 +23,7 @@
   "devDependencies": {
     "@playwright/test": "^1.51.1",
     "tsd": "^0.31.1",
-    "wrangler": "^4.137.0"
+    "wrangler": "^4.173.1"
   },
   "tsd": {
     "directory": "test-d",
