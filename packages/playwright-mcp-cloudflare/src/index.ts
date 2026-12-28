@@ -1,11 +1,11 @@
 import { McpAgent } from 'agents/mcp';
-import { env } from 'cloudflare:workers';
+import type { env } from 'cloudflare:workers';
 
 import type { BrowserEndpoint } from '@cloudflare/playwright';
 
 import { endpointURLString } from '@cloudflare/playwright';
 import { createConnection } from '../../../submodules/playwright-mcp/src/index.js';
-import { ToolCapability } from '../../../submodules/playwright-mcp/config.js';
+import type { ToolCapability } from '../../../submodules/playwright-mcp/config.js';
 
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
 

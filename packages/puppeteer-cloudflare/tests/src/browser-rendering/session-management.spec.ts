@@ -6,7 +6,7 @@ import {
   TEST_SERVER_HOST,
   TEST_SERVER_PREFIX,
 } from '@cloudflare/browser-test-runtime/worker-routes';
-import {
+import puppeteer, {
   launch,
   connect,
   sessions,
@@ -14,7 +14,6 @@ import {
   acquire,
   limits,
 } from '@cloudflare/puppeteer';
-import puppeteer from '@cloudflare/puppeteer';
 import type {
   BrowserWorker,
   Browser,

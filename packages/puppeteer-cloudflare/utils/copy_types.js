@@ -176,7 +176,7 @@ function copyCloudflareDeclarations(sourceDir, destinationDir, depth = 0) {
     } else if (entry.name.endsWith('.d.ts')) {
       fs.mkdirSync(destinationDir, {recursive: true});
       const puppeteerPrefix = `${'../'.repeat(depth + 1)}puppeteer-core/`;
-      let contents = fs.readFileSync(source, 'utf8').replaceAll(
+      const contents = fs.readFileSync(source, 'utf8').replaceAll(
         'puppeteer-core/lib/',
         puppeteerPrefix
       );

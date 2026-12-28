@@ -1,5 +1,5 @@
 import {crossProcessPrefix} from '@cloudflare/browser-test-runtime/worker-routes';
-import puppeteer from '@cloudflare/puppeteer';
+import type puppeteer from '@cloudflare/puppeteer';
 import type {Browser, BrowserContext, Cookie, Page} from '@cloudflare/puppeteer';
 import expect from 'expect';
 

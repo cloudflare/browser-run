@@ -11,7 +11,7 @@ import '@workerTests/index';
 
 import { httpsTests } from '../httpsTests';
 import { skipTests, skipErrorMessages } from '../skipTests';
-import { BrowserBindingName } from '../utils';
+import type { BrowserBindingName } from '../utils';
 
 export type TestRequestPayload = {
   testId: string;
@@ -20,7 +20,6 @@ export type TestRequestPayload = {
   retry: number;
 };
 
-// eslint-disable-next-line no-console
 const log = console.log.bind(console);
 
 const skipTestsFullTitles = new Set(skipTests);

@@ -15,9 +15,9 @@
  * limitations under the License.
  */
 
-import { env } from 'cloudflare:workers';
-import { McpAgent } from 'agents/mcp';
-import { BrowserEndpoint } from '@cloudflare/playwright';
+import type { env } from 'cloudflare:workers';
+import type { McpAgent } from 'agents/mcp';
+import type { BrowserEndpoint } from '@cloudflare/playwright';
 
 type ToolCapability = 'core' | 'tabs' | 'pdf' | 'history' | 'wait' | 'files';
 

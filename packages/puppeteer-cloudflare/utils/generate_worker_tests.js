@@ -263,7 +263,7 @@ ${[...testFiles, ...cloudflareTestFiles]
 `,
 );
 
-(async () => {
+await (async () => {
   await build({
     plugins: [
       setTestFilePlugin(),
@@ -331,7 +331,6 @@ ${[...testFiles, ...cloudflareTestFiles]
           '../tests/src/server/fsPromises',
         ),
 
-        // eslint-disable-next-line prettier/prettier
         'fs': 'node:fs',
 
         './mocha-utils.js': path.resolve(

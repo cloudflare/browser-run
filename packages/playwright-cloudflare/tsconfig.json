@@ -18,7 +18,6 @@
       "@utils/*": ["../../submodules/playwright/packages/utils/*"],
       "@protocol/*": ["../../submodules/playwright/packages/protocol/src/*"]
     },
-    "baseUrl": ".",
     "types": ["@cloudflare/workers-types"]
   },
   "include": ["src/**/*.ts"]

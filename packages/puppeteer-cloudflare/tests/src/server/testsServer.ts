@@ -63,7 +63,7 @@ function ignoreZoneBotManagementCookie(page: Page): void {
 }
 
 function parseTrace(trace: string) {
-  return Object.fromEntries(trace.split('\n').filter(line => {return line;}).map(line => {
+  return Object.fromEntries(trace.split('\n').filter(Boolean).map(line => {
     const [key, value] = line.split('=');
     return [key, value];
   })) as { loc: string, colo: string };
@@ -630,7 +630,6 @@ export class TestsServer extends DurableObject<Env> {
         await page.close();
         await context.close();
     
-        // eslint-disable-next-line no-console
         console.log(`ℹ️ Session ID: ${sessionId}, Worker: ${worker.colo}, Browser: ${browserCdnTrace.colo}`);
     
         this.cdnTraces = { worker, browser: browserCdnTrace };

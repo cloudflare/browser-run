@@ -46,11 +46,11 @@ expectNotAssignable<WorkersLaunchOptions>({ guardrails: { mode: 'readonly' } });
 expectNotAssignable<WorkersLaunchOptions>({ guardrails: { allowedHosts: [] } });
 
 // A policy is sent in the acquire request body, so an endpoint URL cannot carry one.
-// @ts-expect-error
+// @ts-expect-error `guardrails` is not an option here.
 endpointURLString(binding, { guardrails: sessionPolicy });
 
 // Worker Fetchers are live capabilities, so an endpoint URL cannot carry them.
-// @ts-expect-error
+// @ts-expect-error `outboundByHost` is not an option here.
 endpointURLString(binding, { outboundByHost: { 'app.example.com': outboundWorker } });
 
 // Guardrails stay optional: existing calls keep compiling.
