@@ -24,14 +24,19 @@
     "patch:puppeteer": "cd submodules/puppeteer && git apply --reverse --check ../../patches/puppeteer.patch 2>/dev/null && echo 'puppeteer patch already applied' || git apply ../../patches/puppeteer.patch",
     "test:release-validation": "node --test scripts/verify-npm-release.test.mjs",
     "diff": "npm run diff:playwright && npm run diff:puppeteer && npm run diff:playwright-mcp",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
     "patch": "npm run patch:playwright && npm run patch:puppeteer && npm run patch:playwright-mcp"
   },
   "license": "Apache-2.0",
   "devDependencies": {
+    "@cloudflare/oxlint-config": "0.4.0",
     "@cloudflare/workers-types": "^5.20260921.1",
     "@types/picomatch": "^4.0.3",
+    "oxlint": "^1.99.0",
     "picomatch": "^4.0.4",
     "pkg-pr-new": "^0.0.67",
+    "tsrs": "^7.1.0",
     "vite": "^8.0.10",
     "wrangler": "4.137.0"
   }

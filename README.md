@@ -20,6 +20,8 @@ npm ci
 npm run build
 ```
 
+Run `npm run lint` before you open a pull request. It does not cover the examples or the submodules.
+
 ## Upstream Patches
 
 The ports use upstream repositories as Git submodules. Cloudflare-specific changes live in patches under [`patches/`](./patches).
