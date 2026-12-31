@@ -23,4 +23,4 @@ jobs:
         with:
           node-version: '22.x'
       - run: npm ci --ignore-scripts
-      - run: npm run lint
+      - run: npm run check

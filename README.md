@@ -20,7 +20,7 @@ npm ci
 npm run build
 ```
 
-Run `npm run lint` before you open a pull request. It does not cover the examples or the submodules.
+Run `npm run check` to lint the code before you open a pull request. It does not cover the examples or the submodules.
 
 ## Upstream Patches
 
