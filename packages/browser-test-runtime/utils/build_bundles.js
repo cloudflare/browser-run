@@ -106,7 +106,7 @@ const jestPackages = Object.fromEntries(fs.readdirSync(path.join(jestDir, 'packa
     path.join(jestDir, 'packages', dirent.name, 'src', 'index.ts')
   ]));
 
-(async () => {
+await (async () => {
   for (const { name, root, entry } of bundles) {
     // jest sources live outside the root, so their npm dependencies must resolve from the root node_modules
     const nodeModulesLibs = name === 'jest' ? listNodeModules(root).filter(lib => !(lib in jestPackages)) : [];

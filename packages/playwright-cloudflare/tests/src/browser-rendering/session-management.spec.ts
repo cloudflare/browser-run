@@ -1,5 +1,5 @@
-import { launch, connect, sessions, history, acquire, limits, endpointURLString, BrowserWorker, ActiveSession } from '@cloudflare/playwright';
-import playwright from '@cloudflare/playwright';
+import type { BrowserWorker, ActiveSession } from '@cloudflare/playwright';
+import playwright, { launch, connect, sessions, history, acquire, limits, endpointURLString } from '@cloudflare/playwright';
 import {
   acquireWithTestServerRoutes,
   crossProcessPrefix,
@@ -300,7 +300,7 @@ test(`should create endpoint url`, async ({ binding }) => {
   const url2 = endpointURLString('BROWSER');
   expect(url2).toContain('http://fake.host/v1/devtools/browser?browser_binding=BROWSER');
 
-  // @ts-expect-error
+  // @ts-expect-error The binding name is not in the Env type.
   expect(() => endpointURLString('UNEXISTENT_BROWSER')).toThrow();
 
   const url3 = endpointURLString(binding, { sessionId: 'test-session-id' });
@@ -363,7 +363,7 @@ test(`should launch browser with no persistent context by default`, async ({ bin
 });
 
 test(`should launch browser with persistent context is persistent=true`, async ({ binding }) => {
-  // @ts-expect-error
+  // @ts-expect-error `persistent` is not in the option types.
   const url = endpointURLString(binding, { persistent: true });
   const browser = await launch(url);
   expect(browser.contexts()).toHaveLength(1);

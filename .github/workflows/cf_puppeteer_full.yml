@@ -66,22 +66,23 @@ jobs:
       RUN_REMOTE_TESTS: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: '22.x'
           registry-url: 'https://registry.npmjs.org'
+          run-install: false
 
       - name: Validate package
         run: |
-          npm ci
+          vp install --frozen-lockfile
           git submodule update --init
-          npm run test:release-validation
-          npm run check:patches:puppeteer
-          npm run build:puppeteer
-          npm run test:bundle:prebuilt --workspace @cloudflare/puppeteer
+          vp run test:release-validation
+          vp run check:patches:puppeteer
+          vp run build:puppeteer
+          vp run @cloudflare/puppeteer#test:bundle:prebuilt
           npm --prefix packages/puppeteer-cloudflare/tests run test-types
           npm --prefix packages/puppeteer-cloudflare/tests run typecheck:server
-          npm run check:submodules
+          vp run check:submodules
 
       - name: Deploy test Worker
         if: ${{ env.RUN_REMOTE_TESTS == 'true' }}

@@ -1,4 +1,4 @@
-import { Playwright } from 'playwright-core/lib/client/playwright';
+import type { Playwright } from 'playwright-core/lib/client/playwright';
 
 export function isUnsupportedOperationError(error: any): boolean {
   return error.message?.startsWith('Cloudflare Workers does not support browserType.');

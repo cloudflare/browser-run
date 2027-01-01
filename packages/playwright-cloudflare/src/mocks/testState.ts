@@ -1,4 +1,4 @@
-import {Suite} from 'playwright/lib/common/test';
+import type {Suite} from 'playwright/lib/common/test';
 
 export const rootSuites: Suite[] = [];
 

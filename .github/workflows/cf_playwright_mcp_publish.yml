@@ -21,15 +21,16 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: '22.x'
           registry-url: 'https://registry.npmjs.org'
+          run-install: false
       - name: Install dependencies
         run: |
-          npm ci
+          vp install --frozen-lockfile
           git submodule update --init
-          npm run ci:mcp --workspace @cloudflare/playwright-mcp
+          vp run @cloudflare/playwright-mcp#ci:mcp
       - name: Verify release version
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -73,10 +74,10 @@ jobs:
           fi
       - name: Validate package
         run: |
-          npm run check:patch:playwright-mcp
-          npm run test:types --workspace @cloudflare/playwright-mcp
-          npm run test:bundle --workspace @cloudflare/playwright-mcp
-          npm run check:submodules
+          vp run check:patch:playwright-mcp
+          vp run @cloudflare/playwright-mcp#test:types
+          vp run @cloudflare/playwright-mcp#test:bundle
+          vp run check:submodules
       - name: Publish to npm
         working-directory: packages/playwright-mcp-cloudflare
         run: |

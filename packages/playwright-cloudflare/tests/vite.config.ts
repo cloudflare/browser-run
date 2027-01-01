@@ -1,7 +1,8 @@
 import path from 'path';
 import fs from 'fs';
 
-import { defineConfig, Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vite';
 
 import { playwrightPathAliases, playwrightVendoredImports, playwrightDir } from '../../browser-test-runtime/utils/vite-playwright.js';
 

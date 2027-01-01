@@ -25,10 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: ${{ inputs.deploy }}
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         if: ${{ inputs.deploy }}
         with:
           node-version: '22.x'
+          run-install: false
 
       - name: Deploy test assets Worker
         if: ${{ inputs.deploy }}
@@ -36,7 +37,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npm ci
+          vp install --frozen-lockfile
           git submodule update --init submodules/playwright
           cd packages/browser-test-runtime
           npx wrangler deploy --config assets-worker/wrangler.toml

@@ -56,31 +56,32 @@ jobs:
       RUN_REMOTE_TESTS: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: '22.x'
           registry-url: 'https://registry.npmjs.org'
+          run-install: false
       - name: Validate package
         run: |
-          npm ci
+          vp install --frozen-lockfile
           git submodule update --init
-          npm run test:release-validation
-          npm run ci:mcp --workspace @cloudflare/playwright-mcp
-          npm run check:patch:playwright-mcp
-          npm run build --workspace @cloudflare/playwright-mcp
-          npm run test:types --workspace @cloudflare/playwright-mcp
-          npm run test:bundle --workspace @cloudflare/playwright-mcp
-          npm run build --workspace @cloudflare/playwright-mcp-template
+          vp run test:release-validation
+          vp run @cloudflare/playwright-mcp#ci:mcp
+          vp run check:patch:playwright-mcp
+          vp run @cloudflare/playwright-mcp#build
+          vp run @cloudflare/playwright-mcp#test:types
+          vp run @cloudflare/playwright-mcp#test:bundle
+          vp run @cloudflare/playwright-mcp-template#build
           npm exec -- wrangler deploy --dry-run --config examples/playwright-mcp-cloudflare/wrangler.toml
           npm pack --workspace @cloudflare/playwright-mcp --dry-run
-          npm run check:submodules
+          vp run check:submodules
 
       - name: Deploy MCP test Worker
         if: ${{ env.RUN_REMOTE_TESTS == 'true' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npm run test:deploy --workspace @cloudflare/playwright-mcp
+        run: vp run @cloudflare/playwright-mcp#test:deploy
 
       - name: Run deployed MCP Browser Run smoke test
         if: ${{ env.RUN_REMOTE_TESTS == 'true' }}
@@ -88,4 +89,4 @@ jobs:
           MCP_SERVER_URL: https://playwright-mcp-test-workers.rendering.cfdata.org/mcp
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-        run: npm run test:remote --workspace @cloudflare/playwright-mcp
+        run: vp run @cloudflare/playwright-mcp#test:remote

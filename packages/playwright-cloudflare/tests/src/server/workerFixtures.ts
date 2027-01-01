@@ -213,7 +213,7 @@ export type TestModeTestFixtures = {
 };
 
 function parseTrace(trace: string) {
-  const { loc, colo } = Object.fromEntries(trace.split('\n').filter(line => line).map(line => {
+  const { loc, colo } = Object.fromEntries(trace.split('\n').filter(Boolean).map(line => {
     const [key, value] = line.split('=');
     return [key, value];
   })) as { loc?: string, colo?: string };
@@ -258,7 +258,6 @@ export const test = platformTest.extend<PageTestFixtures & ServerFixtures & Test
     await page.close();
     await context.close();
 
-    // eslint-disable-next-line no-console
     console.log(`ℹ️ Session ID: ${sessionId}, Worker: ${worker ? worker.colo : 'N/A'}, Browser: ${browserCdnTrace ? browserCdnTrace.colo : 'N/A'}`);
 
     await run({ worker, browser: browserCdnTrace });
@@ -447,7 +446,7 @@ export const test = platformTest.extend<PageTestFixtures & ServerFixtures & Test
 export async function rafraf(target: Page | Frame, count = 1) {
   for (let i = 0; i < count; i++) {
     await target.evaluate(async () => {
-      // @ts-ignore
+      // @ts-expect-error `builtins` is not in the Window type.
       await new Promise(f => window.builtins.requestAnimationFrame(() => window.builtins.requestAnimationFrame(f)));
     });
   }

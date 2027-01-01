@@ -7,13 +7,13 @@
     "examples/*"
   ],
   "scripts": {
-    "build": "npm run build --workspace @cloudflare/playwright && npm run build --workspace @cloudflare/puppeteer && npm run build --workspace @cloudflare/playwright-mcp",
-    "build:puppeteer": "npm run build --workspace @cloudflare/browser-test-runtime && npm run build --workspace @cloudflare/puppeteer",
+    "build": "vp run @cloudflare/playwright#build && vp run @cloudflare/puppeteer#build && vp run @cloudflare/playwright-mcp#build",
+    "build:puppeteer": "vp run @cloudflare/browser-test-runtime#build && vp run @cloudflare/puppeteer#build",
     "check:patch:playwright": "git -C submodules/playwright apply --check ../../patches/playwright.patch",
     "check:patch:playwright-mcp": "git -C submodules/playwright-mcp apply --check ../../patches/playwright-mcp.patch",
     "check:patch:puppeteer": "git -C submodules/puppeteer apply --check ../../patches/puppeteer.patch",
-    "check:patches:puppeteer": "npm run check:patch:playwright && npm run check:patch:puppeteer",
-    "check:patches": "npm run check:patch:playwright && npm run check:patch:puppeteer && npm run check:patch:playwright-mcp",
+    "check:patches:puppeteer": "vp run check:patch:playwright && vp run check:patch:puppeteer",
+    "check:patches": "vp run check:patch:playwright && vp run check:patch:puppeteer && vp run check:patch:playwright-mcp",
     "check:submodules": "git submodule foreach --quiet 'test -z \"$(git status --porcelain)\"'",
     "clean": "npm run clean --workspaces --if-present",
     "diff:playwright": "cd submodules/playwright && git diff HEAD > ../../patches/playwright.patch",
@@ -23,16 +23,22 @@
     "diff:puppeteer": "cd submodules/puppeteer && git diff HEAD > ../../patches/puppeteer.patch",
     "patch:puppeteer": "cd submodules/puppeteer && git apply --reverse --check ../../patches/puppeteer.patch 2>/dev/null && echo 'puppeteer patch already applied' || git apply ../../patches/puppeteer.patch",
     "test:release-validation": "node --test scripts/verify-npm-release.test.mjs",
-    "diff": "npm run diff:playwright && npm run diff:puppeteer && npm run diff:playwright-mcp",
-    "patch": "npm run patch:playwright && npm run patch:puppeteer && npm run patch:playwright-mcp"
+    "diff": "vp run diff:playwright && vp run diff:puppeteer && vp run diff:playwright-mcp",
+    "check": "vp check",
+    "check:fix": "vp check --fix",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "patch": "vp run patch:playwright && vp run patch:puppeteer && vp run patch:playwright-mcp"
   },
   "license": "Apache-2.0",
   "devDependencies": {
+    "@cloudflare/oxlint-config": "0.4.0",
     "@cloudflare/workers-types": "^5.20260921.1",
     "@types/picomatch": "^4.0.3",
     "picomatch": "^4.0.4",
     "pkg-pr-new": "^0.0.67",
     "vite": "^8.0.10",
+    "vite-plus": "1.12.0",
     "wrangler": "4.137.0"
   }
 }

@@ -1,7 +1,6 @@
 import * as FS from 'fs';
-import type { Browser } from './types/types';
-import { chromium, request, selectors, devices } from './types/types';
-import { env } from 'cloudflare:workers';
+import type { Browser, chromium, request, selectors, devices } from './types/types';
+import type { env } from 'cloudflare:workers';
 
 export * from './types/types';
 
